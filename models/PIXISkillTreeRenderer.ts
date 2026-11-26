@@ -17,7 +17,10 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
     private pixi: PIXI.Application<HTMLCanvasElement>;
     private viewport: Viewport;
     private cull: Cull;
-    private DO_NOT_CULL = [RenderLayer.Tooltip, RenderLayer.TooltipCompare];
+    private arcTextures = new WeakMap<PIXI.Texture, Map<string, PIXI.Texture>>();
+    private overview?: { detail: PIXI.Container; sprite: PIXI.Sprite; resolution: number };
+    private staticConnections: { drawn: PIXI.Container; bounds: PIXI.Rectangle }[] = [];
+    private DO_NOT_CULL = [RenderLayer.Tooltip, RenderLayer.TooltipCompare, RenderLayer.Connections];
     LayerContainers: { [layer in RenderLayer]: PIXI.Container } = {
         [RenderLayer.Background]: new PIXI.Container(),
         [RenderLayer.BackgroundActive]: new PIXI.Container(),
@@ -44,6 +47,20 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         [RenderLayer.TooltipCompare]: new PIXI.Container(),
     };
 
+    public CenterTree(): void {
+        const visible = Object.values(this.skillTreeData.nodes).filter(node => node.nodeGroup);
+        if (!visible.length) return;
+        const xs = visible.map(node => node.x);
+        const ys = visible.map(node => node.y);
+        const left = Math.min(...xs), right = Math.max(...xs);
+        const top = Math.min(...ys), bottom = Math.max(...ys);
+        const scale = 0.87 * Math.min(this.viewport.screenWidth / Math.max(1, right - left),
+            this.viewport.screenHeight / Math.max(1, bottom - top));
+        this.viewport.setZoom(scale);
+        this.viewport.moveCenter((left + right) / 2, (top + bottom) / 2);
+        this._dirty = true;
+    }
+
     constructor(container: HTMLElement, skillTreeData: SkillTreeData, skillTreeDataCompare: SkillTreeData | undefined) {
         super(container, skillTreeData, skillTreeDataCompare);
         this.NodeTooltips = {};
@@ -54,6 +71,7 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
             width: window.innerWidth,
             height: window.innerHeight,
             resolution: devicePixelRatio,
+            autoDensity: true,
             sharedTicker: true,
             backgroundColor: skillTreeData.patch.compare(version) >= 0 ? 0x070b10 : 0x1a1411,
             powerPreference: "high-performance",
@@ -61,6 +79,11 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         PIXI.Ticker.shared.stop();
         PIXI.Ticker.system.stop();
         container.appendChild(this.pixi.view);
+        this.pixi.view.addEventListener('webglcontextrestored', () => {
+            // Offscreen textures lose their contents on context loss. Fall back to the original artwork.
+            this.releaseOverview();
+            this._dirty = true;
+        });
 
         PIXI.Container.defaultSortableChildren = false;
         PIXI.BaseTexture.defaultOptions.scaleMode = PIXI.SCALE_MODES.LINEAR;
@@ -72,17 +95,47 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         const zoomPercent = this.skillTreeData.imageZoomLevels.length > 2 ? this.skillTreeData.imageZoomLevels[1] - this.skillTreeData.imageZoomLevels[0] : .1;
         const defaultZoomLimits = { minWidth: this.skillTreeData.width * (zoomPercent / 2), minHeight: this.skillTreeData.height * (zoomPercent / 2), maxWidth: this.skillTreeData.width * (zoomPercent * 30), maxHeight: this.skillTreeData.height * (zoomPercent * 30) };
         this.viewport = new Viewport({
-            screenWidth: this.pixi.renderer.width,
-            screenHeight: this.pixi.renderer.height,
+            screenWidth: this.pixi.renderer.screen.width,
+            screenHeight: this.pixi.renderer.screen.height,
             worldWidth: this.skillTreeData.width * (this.skillTreeData.scale * 1.25),
             worldHeight: this.skillTreeData.height * (this.skillTreeData.scale * 1.25),
-            events: this.pixi.renderer.events,
+            divWheel: this.pixi.view,
+            useDivWheelForInputManager: true,
             noTicker: true,
             stopPropagation: true,
             disableOnContextMenu: true
         });
         this.viewport.name = 'viewport';
         this.viewport.drag().wheel({ percent: zoomPercent }).pinch({ percent: zoomPercent * 10 });
+        const canvas = this.pixi.view;
+        const input = this.viewport.input;
+        const dragHitArea = { contains: () => true };
+        let capturedMouse: number | undefined;
+        canvas.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button === 0) {
+                canvas.setPointerCapture(event.pointerId);
+                capturedMouse = event.pointerId;
+                // Captured movements can have coordinates outside the visible tree.
+                this.viewport.forceHitArea = dragHitArea;
+            }
+        });
+        canvas.addEventListener('lostpointercapture', event => {
+            if (event.pointerId !== capturedMouse) return;
+            capturedMouse = undefined;
+            this.viewport.forceHitArea = null;
+            if (input.isMouseDown) {
+                const cancel = new PIXI.FederatedPointerEvent(this.pixi.renderer.events.rootBoundary);
+                cancel.pointerId = event.pointerId;
+                cancel.pointerType = 'mouse';
+                input.clickedAvailable = false;
+                this.viewport.emit('pointercancel', cancel);
+            }
+        });
+        window.addEventListener('blur', () => {
+            if (capturedMouse !== undefined && canvas.hasPointerCapture(capturedMouse)) {
+                canvas.releasePointerCapture(capturedMouse);
+            }
+        });
         this.viewport.clampZoom(defaultZoomLimits);
         if (skillTreeData.tree.slice(0, 5) === 'Atlas') this.viewport.moveCenter(this.viewport.center.x * (zoomPercent / 2), this.viewport.center.y * (zoomPercent / 2) - 2000)
         this.viewport.fitWorld(true);
@@ -98,7 +151,7 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
 
         window.onresize = () => {
             this.pixi.renderer.resize(window.innerWidth, window.innerHeight);
-            this.viewport.resize(this.pixi.renderer.width, this.pixi.renderer.height, this.skillTreeData.width * (this.skillTreeData.scale * 1.25), this.skillTreeData.height * (this.skillTreeData.scale * 1.25));
+            this.viewport.resize(this.pixi.renderer.screen.width, this.pixi.renderer.screen.height, this.skillTreeData.width * (this.skillTreeData.scale * 1.25), this.skillTreeData.height * (this.skillTreeData.scale * 1.25));
             this.viewport.clampZoom(defaultZoomLimits);
         };
 
@@ -115,6 +168,24 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
     }
 
     Update(_: number): void {
+        const overview = this.overview;
+        if (overview) {
+            const host = this.GetLayer(RenderLayer.Connections);
+            const child = this.viewport.scale.x * this.pixi.renderer.resolution <= overview.resolution
+                ? overview.sprite : overview.detail;
+            if (child.parent !== host) {
+                host.removeChildren();
+                host.addChild(child);
+            }
+        }
+        if (!overview || overview.detail.parent) {
+            // The camera moves, but these bounds stay fixed in tree coordinates.
+            // Keep the original drawing order and skip transforms for whole offscreen arcs.
+            const view = this.viewport.getVisibleBounds().pad(1 / this.viewport.scale.x);
+            for (const { drawn, bounds } of this.staticConnections) {
+                drawn.visible = bounds.intersects(view);
+            }
+        }
         this.cull.cull(this.pixi.renderer.screen);
         this.pixi.render();
         this._dirty = this.viewport.dirty = false;
@@ -165,7 +236,23 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
     }
 
     protected ClearLayer(layer: RenderLayer) {
+        if (layer === RenderLayer.Connections) {
+            this.releaseOverview();
+            this.staticConnections = [];
+        }
         this.SetLayer(layer, new PIXI.Container());
+    }
+
+    private releaseOverview(): void {
+        if (!this.overview) return;
+        const { sprite, detail } = this.overview;
+        if (sprite.parent) {
+            const host = sprite.parent;
+            host.removeChild(sprite);
+            host.addChild(detail);
+        }
+        sprite.destroy({ texture: true, baseTexture: true });
+        this.overview = undefined;
     }
 
     async Initialize(): Promise<boolean> {
@@ -435,7 +522,20 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
             return;
         }
 
-        if (asset.icon === "AtlasPassiveBackground") {
+        if (asset.icon === "AtlasPassiveBackground" && this.skillTreeData.patch.compare(versions.v3_30_0_atlas) >= 0) {
+            // Align the artwork with the start node and the outer Atlas ring.
+            const backgroundSprite = PIXI.Sprite.from(texture);
+            backgroundSprite.name = asset.icon;
+            backgroundSprite.anchor.set(.5);
+            if (this.skillTreeData.patch.compare(versions.v3_30_0_atlas) === 0) backgroundSprite.scale.set(1.5);
+            const startId = this.skillTreeData.root.out[0];
+            const start = startId !== undefined ? this.skillTreeData.nodes[startId] : undefined;
+            if (start !== undefined) {
+                backgroundSprite.position.set(start.x, start.y);
+            }
+            container.addChild(backgroundSprite);
+        } else if (asset.icon === "AtlasPassiveBackground") {
+            //earlier atlases stretch the artwork over the whole tree
             let backgroundSprite: PIXI.Sprite = PIXI.Sprite.from(texture);
             backgroundSprite.name = asset.icon;
             backgroundSprite.scale.set(2.8173)
@@ -472,9 +572,23 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
             const drawn = this.DrawConnection(connection)
             if (drawn) {
                 connectionContainer.addChild(drawn);
+                if (layer === RenderLayer.Connections) {
+                    this.staticConnections.push({ drawn, bounds: drawn.getLocalBounds().clone() });
+                }
             }
         }
 
+        if (layer === RenderLayer.Connections && connectionContainer.children.length) {
+            // Bake only the static lines. Magnified views use the full-detail artwork.
+            const region = connectionContainer.getLocalBounds().clone().pad(2);
+            const resolution = Math.min(1, 2048 / Math.max(region.width, region.height));
+            const texture = this.pixi.renderer.generateTexture(connectionContainer, {
+                region, resolution, multisample: PIXI.MSAA_QUALITY.NONE
+            });
+            const sprite = new PIXI.Sprite(texture);
+            sprite.position.set(region.x, region.y);
+            this.overview = { detail: connectionContainer, sprite, resolution };
+        }
         container.addChild(connectionContainer);
         this.SetLayer(layer, container);
     }
@@ -513,6 +627,16 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         endAngle -= Math.PI / 2;
 
         let angle = endAngle - startAngle;
+        const baked = angle > 0 && this.GetArcTexture(texture, node.orbitRadii[node.orbit] * node.scale, 50 * node.scale, angle);
+        if (baked) {
+            const arc = new PIXI.Sprite(baked);
+            arc.rotation = endAngle + Math.PI / 2;
+            arc.position.set(node.nodeGroup.x * node.scale, node.nodeGroup.y * node.scale);
+            if (connection.removing) arc.tint = 0xFF0000;
+            const group = new PIXI.Container();
+            group.addChild(arc);
+            return group;
+        }
         const arcsNeeded = Math.ceil(angle / (Math.PI / 2));
         const initialRotation = Math.PI / 2 + startAngle;
 
@@ -542,6 +666,67 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         }
 
         return arcContainer;
+    }
+
+    private GetArcTexture(texture: PIXI.Texture, radius: number, lineWidth: number, span: number): PIXI.Texture | null {
+        const { resolution, resource } = texture.baseTexture;
+        if (!(resource instanceof PIXI.BaseImageResource)) {
+            return null;
+        }
+
+        let shapes = this.arcTextures.get(texture);
+        if (shapes === undefined) {
+            shapes = new Map();
+            this.arcTextures.set(texture, shapes);
+        }
+        // Identical spans can differ by floating-point rounding after subtracting their angles.
+        const key = `${radius}/${lineWidth}/${span.toFixed(8)}`;
+        const cached = shapes.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+
+        // Bake the stencil once per shape so all copies render as ordinary batched sprites.
+        const { x, y, width, height } = texture.frame;
+        const source = resource.source as CanvasImageSource;
+        const quarterTurn = Math.PI / 2;
+        const segments = Math.ceil(span / quarterTurn);
+        const outerRadius = radius + lineWidth / 2;
+        const innerRadius = Math.max(0, radius - lineWidth / 2);
+        // Limit the canvas to the arc's visible bounds, with a pixel for antialiasing.
+        const left = Math.max(-(segments === 1 ? width : Math.max(width, height)) * resolution,
+            Math.floor(-outerRadius * Math.sin(Math.min(span, quarterTurn)) * resolution) - 1);
+        const top = Math.max(-height * resolution, Math.floor(-outerRadius * resolution) - 1);
+        const bottomRadius = segments === 1 ? innerRadius : outerRadius;
+        const bottom = Math.min((segments === 1 ? 0 : width) * resolution,
+            Math.ceil(-bottomRadius * Math.cos(span) * resolution) + 1);
+        const canvas = document.createElement('canvas');
+        canvas.width = -left;
+        canvas.height = Math.max(1, bottom - top);
+        const context = canvas.getContext('2d');
+        if (context === null) {
+            return null;
+        }
+
+        context.scale(resolution, resolution);
+        context.translate(-left / resolution, -top / resolution);
+        context.save();
+        for (let i = 0; i < segments; ++i) {
+            context.drawImage(source, x * resolution, y * resolution, width * resolution, height * resolution, -width, -height, width, height);
+            context.rotate(-quarterTurn);
+        }
+        context.restore();
+        context.globalCompositeOperation = 'destination-in';
+        context.lineWidth = lineWidth;
+        context.beginPath();
+        context.arc(0, 0, radius, -quarterTurn - span, -quarterTurn);
+        context.stroke();
+
+        const baseTexture = new PIXI.BaseTexture(canvas, { resolution });
+        const baked = new PIXI.Texture(baseTexture);
+        baked.defaultAnchor.set(-left / canvas.width, -top / canvas.height);
+        shapes.set(key, baked);
+        return baked;
     }
 
     private DrawLineConnection = (connection: IConnnection): PIXI.Container | null => {

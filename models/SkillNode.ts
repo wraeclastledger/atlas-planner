@@ -47,6 +47,7 @@ export class SkillNode implements ISkillNode {
     isProxy: boolean;
     isWormhole: boolean;
     masteryEffects: IMasteryEffect[];
+    variantEffects: IMasteryEffect[];
     name: string;
     orbit: number;
     orbitIndex: number;
@@ -100,6 +101,7 @@ export class SkillNode implements ISkillNode {
         this.isProxy = node.isProxy || false;
         this.isWormhole = node.isWormhole || false;
         this.masteryEffects = node.masteryEffects || [];
+        this.variantEffects = node.variantEffects || [];
         this.name = node.name;
         this.orbit = node.orbit;
         this.orbitIndex = node.orbitIndex;

@@ -5,6 +5,7 @@ interface ISkillTreeRenderer {
     Initialize(): Promise<boolean>;
 
     RenderActive(): void;
+    CenterTree(): void;
     RenderBase(): void;
     RenderCharacterStartsActive(): void;
     RenderHighlight(): void;

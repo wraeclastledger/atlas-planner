@@ -30,6 +30,67 @@ body {
     align-items: center;
 }
 
+#choiceDock {
+    position: fixed; top: 12px; right: 12px; z-index: 10;
+    width: min(340px, 38vw);
+}
+#atlasChoices {
+    color-scheme: dark; color: #ece8df; background: #1e2023f5;
+    border: 1px solid #505155; border-radius: 7px;
+    box-shadow: 0 4px 20px #0007; overflow: hidden;
+    font: 13px/1.45 system-ui, sans-serif;
+}
+#atlasChoices header { display: grid; grid-template-columns: 1fr auto; align-items: center; justify-items: end; padding: 5px 14px; }
+#atlasChoices h1 { grid-row: span 2; justify-self: start; margin: 0; font: 20px/1.1 Georgia, serif; }
+#skillTreeContainer #toggleChoices { display: grid; place-items: center; width: 28px; height: 24px; margin: 0; padding: 0; color: #ece8df; border: 1px solid transparent; border-radius: 4px; background: transparent; }
+#skillTreeContainer #toggleChoices:hover { background: #34373b; border-color: #52545a; }
+#toggleChoices::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); }
+#toggleChoices[aria-expanded="false"]::after { transform: translateY(-2px) rotate(135deg); }
+#choiceCount, #atlasChoices small { color: #c1bbb0; font-size: 12px; }
+#atlasChoiceFields { max-height: min(62vh, 550px); overflow: auto; scrollbar-gutter: stable; border-top: 1px solid #45474b; }
+#atlasChoices fieldset { min-width: 0; margin: 12px 10px 16px 14px; padding: 0; border: 0; }
+#atlasChoices legend { padding: 0; font-weight: 650; }
+#atlasChoices small { display: block; margin-bottom: 5px; }
+#skillTreeContainer #atlasChoiceFields button, #skillTreeContainer #choicePicker li button {
+    display: flex; align-items: baseline; gap: 8px; margin: 3px 0 0; width: 100%; height: auto;
+    padding: 5px 8px; text-align: left; border: 1px solid #52545a; border-radius: 4px;
+    background: #2a2d31; color: #edece8; font: inherit;
+}
+#atlasChoiceFields button::before { content: "○"; flex-shrink: 0; }
+#atlasChoices button[aria-pressed="true"]::before { content: "✓"; }
+#skillTreeContainer #atlasChoices button[aria-pressed="true"], #skillTreeContainer #choicePicker li button[aria-pressed="true"] { background: #263e53; border-color: #7aa7cb; }
+#skillTreeContainer #atlasChoices button:disabled, #skillTreeContainer #choicePicker li button:disabled { color: #aaa9a7; background: #242629; border-color: #36393e; cursor: default; }
+#atlasChoices button:focus-visible, #choicePicker button:focus-visible { outline: 2px solid #9ccfff; }
+#plannerCredit { margin: 4px 0 0 auto; width: fit-content; padding: 3px 7px; background: #17191be8; color: #d0ceca; font: 11px system-ui, sans-serif; }
+#plannerCredit a { color: #bedbf2; }
+@media (max-width: 760px) {
+    #choiceDock { top: 38px; right: 5px; width: min(315px, 86vw); }
+    #atlasChoiceFields { max-height: 32vh; }
+}
+#choicePicker {
+    position: fixed; z-index: 12; box-sizing: border-box; width: max-content;
+    max-width: min(480px, calc(100vw - 20px)); max-height: calc(100vh - 20px); overflow: auto;
+    padding: 12px 16px; color: #ece6da; background: #18191bf5; border: 1px solid #90795a;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+#choicePicker[role="tooltip"] { pointer-events: none; }
+#choicePicker h2 { margin: 0 25px 5px 0; font: 21px Georgia, serif; }
+#choicePicker p { margin: 4px 0; }
+#choicePicker p:empty { display: none; }
+#choicePicker ol { margin: 8px 0; padding-left: 25px; }
+#choicePicker li { margin: 3px 0; }
+#choicePicker li button, #choicePicker li span {
+    display: block; box-sizing: border-box; width: 100%; height: auto; padding: 5px 7px;
+    text-align: left; font: inherit; white-space: normal; color: inherit;
+    background: #2a2b2e; border: 1px solid transparent;
+}
+#choicePicker li button { cursor: pointer; }
+#choicePicker li button:hover, #choicePicker li button:focus-visible { border-color: #ac9879; }
+#choicePicker li .chosen { background: #344863; border-color: #82a4cf; }
+#choicePicker small { color: #d9b780; }
+#choicePicker button.dismiss { position: absolute; top: 8px; right: 8px; }
+#help_Content a { color: #bdd9ff; }
+
 .skillTreeStats {
     position: fixed;
     bottom: 2em;
@@ -72,43 +133,27 @@ body {
 
 .help {
     position: fixed;
-    right: 0;
-    bottom: 2em;
-    height: fit-content;
-    width: 22.4em;
-    background: #333;
-    border: 1px solid #999;
+    right: 0.25em;
+    bottom: 0;
+    z-index: 12;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    pointer-events: none;
     color: #FFF;
-    margin: 0.25em;
-    padding: 0.25em;
-    display: inline-block;
-    overflow: auto;
 }
-
-    .help .group {
-        padding-top: 0.5em;
-    }
-
-        .help .group .title {
-            font-size: x-large;
-            cursor: pointer;
-            display: inline-block;
-            width: 100%;
-        }
-
-#help_ShowHide {
-    background: #333;
-    border: 1px solid #999;
-    color: #FFF;
-    margin: 0 0 0 1em;
-    width: 6em;
-    display: inline-block;
-    position: relative;
-    right: -20.4em;
-}
-
+.help > * { pointer-events: auto; }
+#skillTreeContainer #help_ShowHide { height: 1.5em; margin: 0 0 0.25em; }
 #help_Content {
-    margin: 1em;
+    box-sizing: border-box;
+    width: min(22.4em, calc(100vw - 0.5em));
+    max-height: min(62vh, 30em);
+    overflow: auto;
+    margin-bottom: 4px;
+    padding: 12px 14px;
+    border: 1px solid #52545a;
+    border-radius: 4px;
+    background: #202226;
 }
 
 #skillTreeContainer label {
@@ -142,6 +187,7 @@ body {
 }
 
 .skillTreePoints {
+    pointer-events: none;
     position: fixed;
     top: 0;
     left: 0;
@@ -154,9 +200,10 @@ body {
 }
 
 .skillTreeNodes {
-    background-image: url('../dist/data/skill-trees/PSPointsFrame.png');
-    background-size: 120px 25px;
-    margin-right: 0.5em;
+    box-sizing: border-box;
+    border: 1px solid #90806b;
+    border-radius: 4px;
+    background: #202226;
     width: 120px;
     height: 25px;
     display: flex;
@@ -168,58 +215,23 @@ body {
     text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
 }
 
-.ad-container {
-    position: fixed;
-    bottom: 0.25em;
-    right: 0;
-    height: 50px;
-    display: flex;
-    flex-flow: row nowrap;
-    justify-content: center;
-    align-items: end;
+.skillTreePoints, .skillTreeControls { gap: 4px; }
+#skillTreeContainer .skillTreeControls > * { margin-inline: 0; }
+.skillTreeControls { pointer-events: none; }
+.skillTreeControls > * { pointer-events: auto; }
+.skillTreeVersions { max-width: calc(100% - 5.5em); overflow-x: auto; justify-content: flex-start; }
+.skillTreeVersions > * { flex-shrink: 0; }
+@media (max-width: 1580px) {
+    .skillTreeControls { bottom: 1.6em; }
+}
+@media (max-width: 1040px) {
+    .skillTreeStats { bottom: 3.3em; width: min(22.4em, calc(49vw - 1em)); }
 }
 
-a.kofiButton {
-    -webkit-appearance: button;
-    -moz-appearance: button;
-    appearance: button;
-
-
-    height: 1.5em;
-    line-height: 1.5em;
-    cursor: pointer;
-    background: #333;
-    border: 1px solid #999;
-    color: #FFF;
-    margin: 0.125em 0.25em;
-    padding: 0.25em;
-    display: inline-block;
-    text-decoration-line: none;
-    font-size: 0.75em;
-
+#skillTreeContainer #centerTree {
+    position: fixed; top: 8px; left: 8px; z-index: 11;
+    margin: 0; padding: 5px 10px; height: auto; border-radius: 4px;
+    background: #24272a; color: #f1efea; border: 1px solid #77736b;
+    font: 600 13px/1.4 system-ui, sans-serif;
 }
-
-#standard-banner {
-    background: #333;
-    border: 1px solid #999;
-    color: #FFF;
-    margin: 0.25em;
-    padding: 0.25em;
-    display: inline-block;
-    width: 320px;
-    height: fit-content;
-}
-
-span[data-ccpa-link="1"] span {
-    height: 1.5em;
-    line-height: 1.5em;
-    cursor: pointer;
-    background: #333;
-    border: 1px solid #999;
-    color: #FFF;
-    margin: 0.125em 0.25em;
-    padding: 0.25em;
-    display: inline-block;
-    text-decoration-line: none;
-    font-size: 0.75em;
-}
+#centerTree:focus-visible { outline: 2px solid #9ccfff; }

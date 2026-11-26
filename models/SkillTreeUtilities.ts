@@ -227,11 +227,11 @@ export class SkillTreeUtilities {
         }
     }
 
-    public encodeURL = (allocated: boolean) => {
+    public encodeURL = (allocated: boolean, atlasChoices?: ReadonlyMap<number, number>) => {
         SkillTreeEvents.skill_tree.fire("active-nodes-update");
         SkillTreeEvents.skill_tree.fire("highlighted-nodes-update");
         this.broadcastSkillCounts();
-        return `${this.skillTreeCodec.encodeURL(this.skillTreeData, allocated)}`;
+        return this.skillTreeCodec.encodeURL(this.skillTreeData, allocated, atlasChoices);
     }
 
     private broadcastSkillCounts = () => {

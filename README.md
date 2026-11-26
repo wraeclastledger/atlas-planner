@@ -1,5 +1,7 @@
-# PathofPathing
-This project is unlikely to get any major updates from me. Feel free to fork it, or do pull requests which I may or may not review.
+# WraeclastLedger Atlas planner
+This edition of [Path of Pathing](https://github.com/Lilylicious/PathOfPathing) supports the 3.29 and 3.30 Atlas trees. The in-app credits name the upstream authors and contributors.
+
+Use Bun 1.4.4 and install with `bun install --frozen-lockfile`. Run `bun run test` for the format regression tests and `bun run build` to typecheck and rebuild the local `dist/` preview. From a clean checkout, `bun run build:pages` produces a fresh `_site/` with only the supported trees, browser bundles and public notices.
 
 The project is built on top of [EmmittJ's Skilltree Typescript](https://github.com/EmmittJ/SkillTree_TypeScript/) repository. All credit goes to them for the foundation!
 
@@ -16,7 +18,7 @@ The project is built on top of [EmmittJ's Skilltree Typescript](https://github.c
 
 ## Update process when a new league launches
 1) From the root directory, run `bun run fetch`. This checks github for a new version number, fetches the trees, creates necessary folders, precalculates some distances, then starts a local http server to run the site locally.
-2) Confirm everything looks right, then push to master. Done.
+2) Review the new tree, its sprite sources, point cap and saved links before adding it to the supported version list. The Ledger edition builds from its own branch. Pages publication is a separate manual workflow.
 
 I run this in WSL with python3.9, which works. Later python versions seem to break some stuff for some reason that I can't be bothered to figure out.
 
@@ -43,5 +45,5 @@ Longer answer, the atlas tree portion will definitely not be part of Path of Bui
 ## Quick guide:
 Click a node once to make it desired, twice to make it undesired, and three times total to bring you back to neutral.
 
-## Contact info
-The primary (and only) maintainer's username on discord is lilylicious, and on Reddit it's Lilyliciously.
+## Project
+WraeclastLedger maintains [this Atlas edition](https://github.com/wraeclastledger/atlas-planner). Lilylicious maintains the upstream Path of Pathing project.

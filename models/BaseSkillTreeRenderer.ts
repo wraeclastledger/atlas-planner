@@ -10,7 +10,7 @@ export abstract class BaseSkillTreeRenderer implements ISkillTreeRenderer {
     protected skillTreeData: SkillTreeData;
     protected skillTreeDataCompare: SkillTreeData | undefined;
 
-    private _lastTick = Date.now();
+    private _lastTick = performance.now();
 
     constructor(container: HTMLElement, skillTreeData: SkillTreeData, skillTreeDataCompare: SkillTreeData | undefined) {
         this.container = container;
@@ -19,12 +19,13 @@ export abstract class BaseSkillTreeRenderer implements ISkillTreeRenderer {
     }
 
     abstract IsDirty(): boolean;
+    abstract CenterTree(): void;
     abstract PreUpdate(delta: number): void;
     abstract Update(delta: number): void;
     abstract PostUpdate(delta: number): void;
     protected Tick() {
-        const tick = Date.now();;
-        const delta = this._lastTick - tick;
+        const tick = performance.now();
+        const delta = tick - this._lastTick;
         this._lastTick = tick;
 
         this.PreUpdate(delta);
@@ -596,7 +597,7 @@ export abstract class BaseSkillTreeRenderer implements ISkillTreeRenderer {
         if (this.skillTreeDataCompare !== undefined && hovered.is(SkillNodeStates.Compared)) {
             this.skillTreeDataCompare.addState(hovered, SkillNodeStates.Hovered);
         }
-        this.RenderTooltip(hovered);
+        if (!hovered.variantEffects.length || hovered.is(SkillNodeStates.Compared)) this.RenderTooltip(hovered);
     }
 
     StopRenderHover = (hovered: SkillNode): void => {

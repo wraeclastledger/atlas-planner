@@ -22,7 +22,7 @@ def fetchAndPrepTree(tree_type, version):
     else:
         url = 'https://www.pathofexile.com/passive-skill-tree'
     headers = {
-        'User-Agent': 'Path of Pathing/1.0 (contact lily.hammerskog@gmail.com)'
+        'User-Agent': 'WraeclastLedger-Atlas-Planner/1.0 (+https://github.com/wraeclastledger/atlas-planner)'
     }
 
     r = requests.get(url, headers=headers)

@@ -3,6 +3,10 @@
 ###############################################################################
 * text=auto
 
+# Keep the reviewed Atlas data byte-identical on Windows and Linux checkouts.
+dist/data/skill-trees/3.29.0-atlas/SkillTree.json text eol=crlf
+dist/data/skill-trees/3.30.0-atlas/SkillTree.json text eol=crlf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

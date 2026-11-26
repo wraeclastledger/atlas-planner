@@ -3,15 +3,21 @@ import '../content/app.css';
 import { UIEvents } from 'models/events/UIEvents';
 import { SemVer } from 'semver';
 import { PIXISkillTreeRenderer } from '../models/PIXISkillTreeRenderer';
-import { SkillNode, SkillNodeStates } from '../models/SkillNode';
+import { SkillNodeStates } from '../models/SkillNode';
 import { SkillTreeData } from "../models/SkillTreeData";
 import { SkillTreeEvents } from "../models/SkillTreeEvents";
 import { SkillTreeUtilities } from '../models/SkillTreeUtilities';
 import { SkillTreePreprocessors } from '../models/skill-tree/SkillTreePreprocessors';
 import { ISkillTreeRenderer } from '../models/types/ISkillTreeRenderer';
 import { utils } from './utils';
+import { setupAtlasChoices } from './atlasChoices';
+
+// Raw export fields used before SkillNode construction in the distance pregenerator.
+type GenerationNode = Pick<ISkillNode, 'skill' | 'ascendancyName' | 'in' | 'out' | 'stats' | 'earliestMandatoryNode'> & { isRegular1?: boolean };
+type GenerationTree = { tree: string; nodes: Record<string, GenerationNode> };
 
 export class App {
+    private atlasChoices = new Map<number, number>();
     private skillTreeData!: SkillTreeData;
     private skillTreeDataCompare: SkillTreeData | undefined;
     private skillTreeUtilities!: SkillTreeUtilities;
@@ -98,24 +104,11 @@ export class App {
 
         const exportElement = document.getElementById("skillTreeControl_Export") as HTMLButtonElement;
         exportElement.addEventListener("click", () => {
-            const passiveCode = this.skillTreeUtilities.encodeURL(true)
+            const passiveCode = this.skillTreeUtilities.encodeURL(true, this.atlasChoices)
             const prefix = 'https://www.pathofexile.com/fullscreen-' + (this.skillTreeData.tree.slice(0, 5) === 'Atlas' ? 'atlas' : 'passive') + '-skill-tree/'
             const url = prefix + passiveCode
             navigator.clipboard.writeText(url);
         });
-
-        const poePlannerButton = document.getElementById("poePlanner_Button") as HTMLAnchorElement;
-        poePlannerButton.addEventListener("click", () => {
-            const passiveCode = this.skillTreeUtilities.encodeURL(true)
-            const url = 'https://poeplanner.com/atlas-tree/' + passiveCode;
-            window.open(url, '_blank')
-        });
-
-        if (versionJson.versions[versionJson.versions.length - 1].slice(0, 4) !== version.slice(0, 4)) {
-            poePlannerButton.style.setProperty('display', 'none')
-        } else {
-            poePlannerButton.style.setProperty('display', 'inline')
-        }
 
         const showhide = document.getElementById("skillTreeStats_ShowHide") as HTMLButtonElement;
         showhide.addEventListener("click", () => {
@@ -133,12 +126,9 @@ export class App {
         const showhideHelp = document.getElementById("help_ShowHide") as HTMLButtonElement;
         showhideHelp.addEventListener("click", () => {
             const content = document.getElementById("help_Content") as HTMLDivElement;
-            const helpBox = document.getElementById("help") as HTMLDivElement;
-            if (content.toggleAttribute('hidden')) {
-                showhideHelp.innerText = "Show help";
-            } else {
-                showhideHelp.innerText = "Hide help";
-            }
+            content.hidden = !content.hidden;
+            showhideHelp.textContent = content.hidden ? "Show help" : "Hide help";
+            showhideHelp.setAttribute('aria-expanded', String(!content.hidden));
         });
 
         const recalculate = document.getElementById('skillTreeControl_Recalculate') as HTMLInputElement;
@@ -197,6 +187,22 @@ export class App {
                     this.renderer.RenderBase();
                     this.skillTreeUtilities.decodeURL(false);
                     this.skillTreeUtilities.allocateNodes(false);
+                    setupAtlasChoices(this.skillTreeData, this.atlasChoices, this.updateStats);
+                    this.updateStats();
+                    const center = document.querySelector<HTMLButtonElement>('#centerTree')!;
+                    center.disabled = false;
+                    center.onclick = () => this.renderer.CenterTree();
+                    const copy = document.querySelector<HTMLButtonElement>('#copyPlannerLink')!;
+                    copy.disabled = false;
+                    copy.onclick = async () => {
+                        try {
+                            await navigator.clipboard.writeText(location.href);
+                            copy.textContent = 'Link copied';
+                        } catch {
+                            copy.textContent = 'Copy the address bar';
+                        }
+                        window.setTimeout(() => { copy.textContent = 'Copy planner link'; }, 1800);
+                    };
                     this.renderer.RenderCharacterStartsActive();
                     this.renderer.RenderActive();
                 })
@@ -204,15 +210,14 @@ export class App {
         }
     }
 
-    // TODO: Handle typescript properly in pregeneration
-    private SetupPregeneration = (file: ISkillTreeBase) => {
+    private SetupPregeneration = (file: GenerationTree) => {
 
         //Every node
-        const sourceNodes = Object.values(file.nodes).map(node => node.skill);
+        const sourceNodes = Object.entries(file.nodes).filter(([id]) => id !== 'root').map(([, node]) => node.skill);
         this.PreGenerateShortestDistances(file, sourceNodes);
     }
 
-    private PreGenerateShortestDistances = (file, sourceNodes) => {
+    private PreGenerateShortestDistances = (file: GenerationTree, sourceNodes: number[]) => {
         const nodes = file.nodes
         // console.log('Shortest distances started')
 
@@ -221,11 +226,6 @@ export class App {
         let count = 0
         // console.log('Checking ' + sourceNodes.length + '')
         for (const sourceId of sourceNodes) {
-            if (sourceId === "root") {
-                // console.log('Skipping root')
-                continue;
-            }
-
             if (sourceId === undefined || nodes[sourceId] === undefined) {
                 // console.log('Skipping undefined node')
                 continue;
@@ -265,7 +265,7 @@ export class App {
                 }
 
                 for (const adjacentId of adjacent) {
-                    const adjacentNode: SkillNode = nodes[adjacentId];
+                    const adjacentNode = nodes[adjacentId];
                     if (adjacentNode.isRegular1 || adjacentNode.stats.some(stat => travelStats.includes(stat.toLowerCase()))) {
                         exitNodes.push(adjacentNode.skill);
                         // console.log('Exitnode')
@@ -388,9 +388,15 @@ export class App {
         const statGroup: { [stat: string]: string } = {};
         const statsSummed: { [stat: string]: string[] } = {};
         const nodes = this.skillTreeData.getSkilledNodes();
-        for (const id in nodes) {
-            const node = nodes[id];
-            for (const stat of node.stats) {
+        const allocated = Object.values(nodes);
+        // Existing stats own their headings. Add chosen effects after those rows exist.
+        const entries = allocated.map(node => ({ node, lines: node.stats, selected: false }));
+        for (const node of allocated) {
+            const choice = node.variantEffects.find(option => option.effect === this.atlasChoices.get(node.skill));
+            if (choice) entries.push({ node, lines: choice.stats, selected: true });
+        }
+        for (const { node, lines, selected } of entries) {
+            for (const stat of lines) {
                 const tierMapsMatch = stat.match('^(Tier 1-15.*have )([\\d\.]+)(%\\D*.*)$')
                 const matches = tierMapsMatch !== null ? tierMapsMatch : stat.match('^(\\D*)([\\d\.]+)(\\D*.*)$')
                 //0 is full string, then it's capture groups
@@ -402,6 +408,7 @@ export class App {
                         let updatedStat = String((Number(statsSummed[statName][0]) + value).toFixed(2))
                         if (updatedStat.endsWith('.00')) updatedStat = updatedStat.substring(0, updatedStat.length - 3)
                         statsSummed[statName][0] = updatedStat;
+                        if (selected) continue;
                     } else {
                         statsSummed[statName] = [String(value), matches[1], matches[3]]
                     }
@@ -748,6 +755,11 @@ export class App {
             search += `c=${compare}`;
         }
 
+        const previous = new URLSearchParams(location.search);
+        if (previous.get('v') === version && previous.has('choices')) {
+            search += '&choices=' + encodeURIComponent(previous.get('choices')!);
+        }
+
         if (window.location.hash !== hash) {
             window.location.hash = hash;
         }
@@ -758,9 +770,9 @@ export class App {
 
         const classControl = document.getElementById("skillTreeControl_Class") as HTMLSelectElement
         if (version.slice(-5) === 'atlas' || version.slice(-8) === 'standard') {
-            classControl.style.visibility = 'hidden'
+            classControl.style.display = 'none'
         } else {
-            classControl.style.visibility = 'visible'
+            classControl.style.display = ''
         }
     }
 }

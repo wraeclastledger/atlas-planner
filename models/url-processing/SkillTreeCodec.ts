@@ -15,7 +15,7 @@ export class SkillTreeCodec implements ISkillTreeCodec {
         new SkillTreeUrlV3Decoder()
     ];
 
-    encodeURL(skillTreeData: ISkillTreeData, allocated: boolean): string {
+    encodeURL(skillTreeData: ISkillTreeData, allocated: boolean, atlasChoices?: ReadonlyMap<number, number>): string {
         const bytes = [];
         const version = 6;
         bytes.push(version >> 24 & 0xFF);
@@ -74,13 +74,19 @@ export class SkillTreeCodec implements ISkillTreeCodec {
             bytes.push(+(node.id || node.skill) & 0xFF);
         }
 
-        const masteryEffects = new Array<[id: number, effect: number]>()
+        const masteryEffects = new Map<number, number>();
         for (const id in skillTreeData.masteryEffects) {
             const effect = skillTreeData.masteryEffects[id];
-            masteryEffects.push([+id, effect])
+            masteryEffects.set(+id, effect);
         }
-
-        bytes.push(masteryEffects.length)
+        if (allocated && atlasChoices) {
+            for (const [id, effect] of atlasChoices) {
+                if (skilledNodes[id]?.variantEffects?.some(option => option.effect === effect)) {
+                    masteryEffects.set(id, effect);
+                }
+            }
+        }
+        bytes.push(masteryEffects.size);
         for (const [id, effect] of masteryEffects) {
             bytes.push((effect >> 8) & 0xFF);
             bytes.push(effect & 0xFF);

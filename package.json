@@ -5,14 +5,21 @@
   "description": "",
   "main": "./app/app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "time bun run ./build.ts",
-    "dev": "bun run ./build.ts && bun http-server dist/",
+    "test": "\"$npm_execpath\" test tests",
+    "typecheck": "tsc --noEmit",
+    "build": "\"$npm_execpath\" run ./build.ts",
+    "build:pages": "\"$npm_execpath\" run ./build.ts --pages",
+    "dev": "\"$npm_execpath\" run ./build.ts && http-server dist/",
     "fetch": "python3 ./scripts/fetchGithubTrees.py && bun run dev"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
+  "overrides": {
+    "@pixi/display": "7.4.3",
+    "@pixi/math": "7.4.3",
+    "@pixi/ticker": "7.4.3"
+  },
   "devDependencies": {
     "@types/downloadjs": "^1.4.5",
     "@types/klaw": "^3.0.5",

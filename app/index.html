@@ -4,12 +4,14 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Path of Pathing</title>
+    <title>Atlas Planner · WraeclastLedger</title>
+    <link rel="icon" href="favicon.ico" />
     <!-- %SCRIPT_REPLACE_MARKER% -->
 </head>
 
 <body style="background-color: black;">
     <div id="skillTreeContainer">
+        <button id="centerTree" type="button" disabled title="Bring the whole tree back into view">Center tree</button>
         <div class="skillTreePoints" style="display: none;">
             <div id="skillTreeNormal" class="skillTreeNodes"><span id="skillTreeNormalNodeCount">0</span>/<span
                     id="skillTreeNormalNodeCountMaximum">121</span></div>
@@ -41,32 +43,42 @@
                 <option value="0" selected="selected">Version</option>
             </select>
             <button id="skillTreeControl_Reset">Reset</button>
-            <button id="skillTreeControl_Export">Export to clipboard</button>
-            <button id="poePlanner_Button">Open in PoE Planner</button>
+            <button id="copyPlannerLink" disabled>Copy planner link</button>
+            <button id="skillTreeControl_Export" title="Copy allocated nodes and their selected effects to the official tree viewer">Copy game tree</button>
             <button id="skillTreeControl_Pause">Pause Allocation</button>
             <button id="skillTreeControl_Recalculate" style="display: none;">Recalculate</button>
         </div>
 
-        <div id="ad-container" class="ad-container">
-            <div id="help" class="help">
-                <button id="help_ShowHide">Show help</button>
-                <div id="help_Content" hidden="hidden">
-                    Click once to desire, again to switch to undesired, and again to clear. Right click also clears.
-                    <br><br>
-                    In the atlas tree, a mastery icon clicks all notables of that content type, with a few exceptions.
-                    <br><br>
-                    When you want it to take a different path than it does, prioritise undesiring nodes you don't want
-                    over desiring nodes. Desired nodes have an escalating performance impact, undesired nodes do not.
-                    <br><br>
-                    You can change trees in the bottom left. You can also pause the pathfinding, great for big trees
-                    where it starts to lag.
-                    <br><br>
-                    The site might not work well without hardware acceleration enabled. It also has performance issues
-                    on some phones and mac devices.
-                </div>
+        <div id="choiceDock">
+        <aside id="atlasChoices" aria-labelledby="choiceTitle" hidden>
+            <header>
+                <h1 id="choiceTitle">Atlas choices</h1>
+                <button id="toggleChoices" type="button" aria-controls="atlasChoiceFields" aria-expanded="true" aria-label="Collapse Atlas choices"></button>
+                <span id="choiceCount"></span>
+            </header>
+            <div id="atlasChoiceFields"></div>
+        </aside>
+        <footer id="plannerCredit">Atlas data and artwork © Grinding Gear Games · Unaffiliated fan planner · <a href="credits.html" target="_blank" rel="noopener">Credits</a></footer>
+        </div>
+        <div id="help" class="help">
+            <button id="help_ShowHide" type="button" aria-controls="help_Content" aria-expanded="false">Show help</button>
+            <div id="help_Content" hidden="hidden">
+                Hover an allocated choice node to change its effect. Click the selected effect again to clear it. Clicking the node itself cycles from desired to undesired (X) to neutral. Right-click clears the node directly.
+                <br><br>
+                On other nodes, click once to desire, again to switch to undesired, and again to clear. Right click also clears.
+                <br><br>
+                In the atlas tree, a mastery icon clicks all notables of that content type, with a few exceptions.
+                <br><br>
+                When you want it to take a different path than it does, prioritise undesiring nodes you don't want
+                over desiring nodes. Desired nodes have an escalating performance impact, undesired nodes do not.
+                <br><br>
+                Pause Allocation lets you mark several nodes before spending points on a route. Click Recalculate to update the route once, or resume to allocate after each edit.
+                <br><br>
+                The site might not work well without hardware acceleration enabled. It also has performance issues
+                on some phones and mac devices.
+                <br><br>
+                Original planner by <a href="https://github.com/Lilylicious/PathOfPathing" target="_blank" rel="noreferrer noopener">Lilylicious</a>. <a href="LICENSE.txt" target="_blank" rel="noopener">MIT license</a>.
             </div>
-            <a href="https://ko-fi.com/lilylicious" target="_blank" rel="noreferrer noopener" class="kofiButton">Support
-                me on Ko-fi</a>
         </div>
     </div>
 </body>

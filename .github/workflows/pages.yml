@@ -1,0 +1,47 @@
+name: Atlas planner Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Deploy the tested artifact to GitHub Pages
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.repository == 'wraeclastledger/atlas-planner' && github.ref == 'refs/heads/ledger'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun test tests
+      - run: bun run build:pages
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: _site
+
+  deploy:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    concurrency: atlas-planner-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish the prepared artifact
+        id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

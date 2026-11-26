@@ -37,6 +37,8 @@ export class SkillTreeUrlV5Decoder implements ISkillTreeUrlDecoder {
             wildwoodAscendancy: 0,
             nodeCount: nodes.length,
             nodes: nodes,
+            desiredNodes: [],
+            undesiredNodes: [],
             extendedNodeCount: extendedNodes.length,
             extendedNodes: extendedNodes,
             masteryEffectCount: 0,

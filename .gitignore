@@ -269,3 +269,22 @@ paket-files/
 # dist/*
 # !dist/data
 scripts/__pycache__/
+
+# Local browser runs, measurements and screenshots
+/camera-profile-*
+/camera-results.json
+/game-export-result.json
+/motion-*.json
+/choices-preview.png
+/*-check.py
+/recover-camera.cjs
+
+# Pages is built from source and the supported Atlas tree inputs.
+/_site/
+/dist/*
+!/dist/data/
+/dist/data/*
+!/dist/data/skill-trees/
+/dist/data/skill-trees/*
+!/dist/data/skill-trees/3.29.0-atlas/
+!/dist/data/skill-trees/3.30.0-atlas/

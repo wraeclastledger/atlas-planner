@@ -27,6 +27,8 @@
     "node_modules/@types/**.*.d.ts",
     "models/**/*.ts",
     "models/**/*.d.ts",
-    "app/**/*.ts"
+    "app/**/*.ts",
+    "build.ts",
+    "tests/**/*.ts"
   ]
 }

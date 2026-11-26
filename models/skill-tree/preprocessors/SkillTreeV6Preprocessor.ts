@@ -52,6 +52,8 @@ export class SkillTreeV6Preprocessor implements ISkillTreePreprocessor {
 
     private UpgradeNode(node: ISkillNodeV6): ISkillNodeV7 {
         return {
+            distance: node.distance,
+            earliestMandatoryNode: node.earliestMandatoryNode,
             ascendancyName: node.ascendancyName || "",
             classStartIndex: (node.spc && node.spc.length > 0) ? node.spc[0] : undefined,
             expansionJewel: undefined,

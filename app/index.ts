@@ -1,24 +1,13 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 
-import { SemVer } from "semver";
 import { App } from "./app";
-import { versions } from '../models/versions/versions';
+import { atlasVersions } from "./atlasVersions";
 
 window.onload = async () => {
     const query = App.decodeURLParams(window.location.search);
 
-    const versionsJson: IVersions = {
-        versions: []
-    }
-    const semversions = Object.fromEntries(Object.entries(versions))
-    for (const key in semversions) {
-        const value = semversions[key];
-        if (!(value instanceof SemVer)) {
-            continue
-        }
-        versionsJson.versions.push(value.version)
-    }
+    const versionsJson: IVersions = { versions: atlasVersions };
 
     if (versionsJson.versions.indexOf(query['v']) === -1) {
         query['v'] = versionsJson.versions[versionsJson.versions.length - 1];

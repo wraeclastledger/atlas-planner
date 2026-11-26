@@ -1,7 +1,7 @@
 import { ISkillTreeData } from "./ISkillTreeData";
 
 interface ISkillTreeCodec {
-    encodeURL(skillTreeData: ISkillTreeData, allocated: boolean): string;
+    encodeURL(skillTreeData: ISkillTreeData, allocated: boolean, atlasChoices?: ReadonlyMap<number, number>): string;
     decodeURL(encoding: string, skillTreeData: ISkillTreeData, allocated: boolean): SkillTreeDefinition;
 }
 
