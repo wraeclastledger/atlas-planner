@@ -1,9 +1,16 @@
 # WraeclastLedger Atlas planner
+
+Live at [atlas.wraeclastledger.com](https://atlas.wraeclastledger.com/).
+
 This edition of [Path of Pathing](https://github.com/Lilylicious/PathOfPathing) supports the 3.29 and 3.30 Atlas trees. The in-app credits name the upstream authors and contributors.
 
 Use Bun 1.4.4 and install with `bun install --frozen-lockfile`. Run `bun run test` for the format regression tests and `bun run build` to typecheck and rebuild the local `dist/` preview. From a clean checkout, `bun run build:pages` produces a fresh `_site/` with only the supported trees, browser bundles and public notices.
 
 The project is built on top of [EmmittJ's Skilltree Typescript](https://github.com/EmmittJ/SkillTree_TypeScript/) repository. All credit goes to them for the foundation!
+
+## Desktop integration
+
+The page exposes `window.wraeclastLedgerAtlas.readSnapshot()` when loading begins. Version 1 returns plain data. Wait for `ready: true` before reading the URL, tree version, point totals, allocated node IDs and selected node/effect pairs. The starting node costs zero and is excluded from the allocation, matching the official game export.
 
 ## Current known issues:
 * Poor performance on some devices/browsers. Try enabling hardware acceleration if it's disabled, or use a different browser to see if performance improves.

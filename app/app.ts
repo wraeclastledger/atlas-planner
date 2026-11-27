@@ -11,6 +11,7 @@ import { SkillTreePreprocessors } from '../models/skill-tree/SkillTreePreprocess
 import { ISkillTreeRenderer } from '../models/types/ISkillTreeRenderer';
 import { utils } from './utils';
 import { setupAtlasChoices } from './atlasChoices';
+import { readAtlasSnapshot } from './atlasSnapshot';
 
 // Raw export fields used before SkillNode construction in the distance pregenerator.
 type GenerationNode = Pick<ISkillNode, 'skill' | 'ascendancyName' | 'in' | 'out' | 'stats' | 'earliestMandatoryNode'> & { isRegular1?: boolean };
@@ -25,6 +26,14 @@ export class App {
     private uievents!: UIEvents
 
     public launch = async (version: string, versionCompare: string, versionJson: IVersions) => {
+        let initialized = false;
+        Object.assign(window, { wraeclastLedgerAtlas: {
+            readSnapshot: () => initialized && !SkillTreeEvents.controls.allocationPending
+                && !SkillTreeEvents.node.allocationPending && !SkillTreeEvents.skill_tree.allocationPending
+                ? readAtlasSnapshot(this.skillTreeData, this.atlasChoices, version, new URL(location.href),
+                    this.skillTreeUtilities.settledFragment, this.skillTreeUtilities.normalPoints)
+                : { schemaVersion: 1, ready: false },
+        } });
         for (const i of [version, versionCompare]) {
             if (i === '') {
                 continue;
@@ -189,6 +198,7 @@ export class App {
                     this.skillTreeUtilities.allocateNodes(false);
                     setupAtlasChoices(this.skillTreeData, this.atlasChoices, this.updateStats);
                     this.updateStats();
+                    initialized = true;
                     const center = document.querySelector<HTMLButtonElement>('#centerTree')!;
                     center.disabled = false;
                     center.onclick = () => this.renderer.CenterTree();

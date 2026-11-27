@@ -18,6 +18,8 @@ export class SkillTreeUtilities {
     exarchGroup = 0;
     notableException: string[];
     pause = false;
+    settledFragment = '';
+    normalPoints = { spent: 0, maximum: 0 };
     maxSteps: number;
 
 
@@ -260,6 +262,7 @@ export class SkillTreeUtilities {
             }
         }
 
+        this.normalPoints = { spent: normalNodes, maximum: maximumNormalPoints };
         SkillTreeEvents.skill_tree.fire("normal-node-count", normalNodes);
         SkillTreeEvents.skill_tree.fire("normal-node-count-maximum", maximumNormalPoints);
         SkillTreeEvents.skill_tree.fire("ascendancy-node-count", ascNodes);
@@ -577,6 +580,7 @@ export class SkillTreeUtilities {
     }
 
     public allocateNodes = (recalculated: boolean) => {
+        this.settledFragment = '';
         if (!recalculated && this.pause) return;
 
         //Change this to automatic devenv detection
@@ -592,6 +596,7 @@ export class SkillTreeUtilities {
         this.skillTreeData.clearState(SkillNodeStates.Pathing);
         this.skillTreeDataCompare?.clearState(SkillNodeStates.Hovered);
         window.location.hash = '#' + this.encodeURL(false);
+        this.settledFragment = window.location.hash;
     }
 
     private mouseover = (node: SkillNode) => {

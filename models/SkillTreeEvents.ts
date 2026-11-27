@@ -1,5 +1,9 @@
 ﻿class SkillTreeEventContainer<T extends string> {
     private events: { [event: string]: Array<Function> } = {}
+    private pending = 0;
+    constructor(private allocationEvents: readonly T[] = []) {}
+
+    get allocationPending(): boolean { return this.pending > 0; }
 
     public on = (event: T, fn: Function) => {
         if (this.events[event] === undefined) {
@@ -21,8 +25,13 @@
         if (this.events[event] === undefined) {
             return;
         }
+        const affectsAllocation = this.allocationEvents.includes(event);
         for (const fn of this.events[event]) {
-            setTimeout(() => fn(context), 0);
+            if (affectsAllocation) this.pending++;
+            setTimeout(() => {
+                try { fn(context); }
+                finally { if (affectsAllocation) this.pending--; }
+            }, 0);
         }
     }
 }
@@ -37,7 +46,8 @@ export class SkillTreeEvents {
         | "pause-change"
         | "increment-max-steps"
         | "decrement-max-steps"
-    >();
+    >(['ascendancy-class-change', 'wildwood-ascendancy-class-change', 'class-change',
+        'import-change', 'pause-change', 'increment-max-steps', 'decrement-max-steps']);
 
     public static skill_tree = new SkillTreeEventContainer<
         | "active-nodes-update"
@@ -55,14 +65,14 @@ export class SkillTreeEvents {
         | "normal-node-count-maximum"
         | "normal-node-count"
         | "recalculate"
-    >();
+    >(['active-nodes-update', 'recalculate']);
 
     public static node = new SkillTreeEventContainer<
         | "click"
         | "rightclick"
         | "in"
         | "out"
-    >();
+    >(['click', 'rightclick']);
 
     public static viewport = new SkillTreeEventContainer<
         | "cancel"
