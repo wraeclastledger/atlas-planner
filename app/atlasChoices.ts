@@ -2,9 +2,7 @@ import { SkillTreeData } from '../models/SkillTreeData';
 import { SkillTreeEvents } from '../models/SkillTreeEvents';
 import { SkillNode, SkillNodeStates } from '../models/SkillNode';
 
-function readable(stats: string[]): string {
-    return stats.join(' / ').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_token, name, display) => display || name);
-}
+import { readable } from './atlasChoiceStats';
 
 export function setupAtlasChoices(tree: SkillTreeData, selected: Map<number, number>, updateStats: () => void): void {
     const panel = document.querySelector<HTMLElement>('#atlasChoices')!;

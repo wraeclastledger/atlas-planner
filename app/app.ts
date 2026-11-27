@@ -11,6 +11,7 @@ import { SkillTreePreprocessors } from '../models/skill-tree/SkillTreePreprocess
 import { ISkillTreeRenderer } from '../models/types/ISkillTreeRenderer';
 import { utils } from './utils';
 import { setupAtlasChoices } from './atlasChoices';
+import { completedChoiceStats } from './atlasChoiceStats';
 import { readAtlasSnapshot } from './atlasSnapshot';
 
 // Raw export fields used before SkillNode construction in the distance pregenerator.
@@ -400,12 +401,15 @@ export class App {
         const nodes = this.skillTreeData.getSkilledNodes();
         const allocated = Object.values(nodes);
         // Existing stats own their headings. Add chosen effects after those rows exist.
-        const entries = allocated.map(node => ({ node, lines: node.stats, selected: false }));
-        for (const node of allocated) {
+        const entries = allocated.map(node => {
             const choice = node.variantEffects.find(option => option.effect === this.atlasChoices.get(node.skill));
-            if (choice) entries.push({ node, lines: choice.stats, selected: true });
-        }
-        for (const { node, lines, selected } of entries) {
+            const completed = choice && completedChoiceStats(node.stats, choice.stats);
+            return { node, lines: completed ?? node.stats, headingStat: completed ? node.stats[0] : undefined,
+                remainingChoice: completed ? undefined : choice, selected: false };
+        });
+        const choiceEntries = entries.flatMap(entry => entry.remainingChoice
+            ? [{ ...entry, lines: entry.remainingChoice.stats, selected: true }] : []);
+        for (const { node, lines, selected, headingStat } of [...entries, ...choiceEntries]) {
             for (const stat of lines) {
                 const tierMapsMatch = stat.match('^(Tier 1-15.*have )([\\d\.]+)(%\\D*.*)$')
                 const matches = tierMapsMatch !== null ? tierMapsMatch : stat.match('^(\\D*)([\\d\.]+)(\\D*.*)$')
@@ -434,7 +438,7 @@ export class App {
                     continue;
                 }
 
-                if (defaultStats[stat]) {
+                if (defaultStats[headingStat ?? stat]) {
                     if (groups[defaultGroup] === undefined) {
                         groups[defaultGroup] = [];
                     }
@@ -459,7 +463,7 @@ export class App {
                 } else {
                     let group = defaultGroup;
                     for (const name of masteries) {
-                        if (stat.indexOf(masteryTest[name]) >= 0) {
+                        if ((headingStat ?? stat).indexOf(masteryTest[name]) >= 0) {
                             group = name;
                             break;
                         }
