@@ -29,7 +29,7 @@ The version in a saved planner link identifies its tree. GGG can publish a corre
 
 | Planner version | GGG Atlas export |
 | --- | --- |
-| `3.29.0-atlas` | [3.29.0](https://github.com/grindinggear/atlastree-export/tree/7caabc32a9415aa6c61d2449fc6afefc1c3bb8c9) |
+| `3.29.0-atlas` | [3.29.3 standard tree](https://github.com/grindinggear/atlastree-export/tree/dcb2a006b68740f3ecbd317775c262fc6ed7b8af) |
 | `3.30.0-atlas` | [3.30.0c](https://github.com/grindinggear/atlastree-export/tree/24bd611b33fb727c0d1264185599fdd973d02d2d) |
 
 From the repository root, `python3 scripts/fetchGithubTrees.py atlas` refreshes just the current Atlas from its pinned commit. Pass a planner version from the table to regenerate that version explicitly. The script reads GGG's `data.json`, copies its referenced sprite sheets, and runs `scripts/precalculate.py` to generate the planner's pathfinding hints. `bun run fetch` also opens the local preview after a successful refresh.

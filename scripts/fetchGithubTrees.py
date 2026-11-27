@@ -14,7 +14,7 @@ import sys
 
 
 ATLAS_EXPORTS = {
-    '3.29.0-atlas': '7caabc32a9415aa6c61d2449fc6afefc1c3bb8c9',
+    '3.29.0-atlas': 'dcb2a006b68740f3ecbd317775c262fc6ed7b8af',
     '3.30.0-atlas': '24bd611b33fb727c0d1264185599fdd973d02d2d',
 }
 
