@@ -15,11 +15,6 @@ export enum SkillNodeStates {
     UnDesired = 1 << 7,
 }
 
-export enum ConnectionStyle {
-    Line,
-    Arc
-}
-
 export class SkillNode implements ISkillNode {
     id: string;
     activeEffectImage: string;
@@ -33,6 +28,7 @@ export class SkillNode implements ISkillNode {
     grantedPassivePoints: number;
     grantedStrength: number;
     group: number | undefined;
+    connections: ISkillNode['connections'];
     icon: string;
     in: string[];
     inactiveIcon: string;
@@ -87,6 +83,7 @@ export class SkillNode implements ISkillNode {
         this.grantedPassivePoints = node.grantedPassivePoints || 0;
         this.grantedStrength = node.grantedStrength || 0;
         this.group = node.group;
+        this.connections = node.connections;
         this.icon = node.icon;
         this.in = node.in;
         this.inactiveIcon = node.inactiveIcon || "";

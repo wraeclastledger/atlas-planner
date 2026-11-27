@@ -5,7 +5,8 @@ import * as PIXI from 'pixi.js';
 import { SemVer } from 'semver';
 import { utils } from "../app/utils";
 import { BaseSkillTreeRenderer, IConnnection, IHighlight, ISpriteSheetAsset, RenderLayer } from "./BaseSkillTreeRenderer";
-import { ConnectionStyle, SkillNode, SkillNodeStates } from "./SkillNode";
+import { SkillNode, SkillNodeStates } from "./SkillNode";
+import type { ConnectionArc } from "./connectionArc";
 import { SkillTreeData } from './SkillTreeData';
 import { SkillTreeEvents } from "./SkillTreeEvents";
 import { versions } from './versions/versions';
@@ -594,44 +595,24 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
     }
 
     private DrawConnection = (connection: IConnnection): PIXI.Container | null => {
-        switch (connection.style) {
-            case ConnectionStyle.Arc:
-                return this.DrawArcConnection(connection);
-            case ConnectionStyle.Line:
-                return this.DrawLineConnection(connection);
-        }
+        return connection.arc ? this.DrawArcConnection(connection, connection.arc) : this.DrawLineConnection(connection);
     }
 
-    private DrawArcConnection = (connection: IConnnection): PIXI.Container | null => {
+    private DrawArcConnection = (connection: IConnnection, geometry: ConnectionArc): PIXI.Container | null => {
         const texture = this.GetSpritesheetTexture(connection.patch, connection.key, connection.icon);
         if (texture === null || !texture.valid) {
             return null;
         }
 
         const node = connection.node;
-        const other = connection.other;
-
-        if (node.nodeGroup === undefined)
-            return null;
-
-        let startAngle = node.arc < other.arc ? node.arc : other.arc;
-        let endAngle = node.arc < other.arc ? other.arc : node.arc;
-
-        const diff = endAngle - startAngle;
-        if (diff >= Math.PI) {
-            const c = 2 * Math.PI - diff;
-            startAngle = endAngle;
-            endAngle = startAngle + c;
-        }
-        startAngle -= Math.PI / 2;
-        endAngle -= Math.PI / 2;
+        const { x, y, radius, start: startAngle, end: endAngle } = geometry;
 
         let angle = endAngle - startAngle;
-        const baked = angle > 0 && this.GetArcTexture(texture, node.orbitRadii[node.orbit] * node.scale, 50 * node.scale, angle);
+        const baked = angle > 0 && this.GetArcTexture(texture, radius, 50 * node.scale, angle);
         if (baked) {
             const arc = new PIXI.Sprite(baked);
             arc.rotation = endAngle + Math.PI / 2;
-            arc.position.set(node.nodeGroup.x * node.scale, node.nodeGroup.y * node.scale);
+            arc.position.set(x, y);
             if (connection.removing) arc.tint = 0xFF0000;
             const group = new PIXI.Container();
             group.addChild(arc);
@@ -643,13 +624,13 @@ export class PIXISkillTreeRenderer extends BaseSkillTreeRenderer {
         const arcContainer = new PIXI.Container();
         const mask = new PIXI.Graphics();
         mask.lineStyle(50 * node.scale, 0xFFC0CB);
-        mask.arc(node.nodeGroup.x * node.scale, node.nodeGroup.y * node.scale, node.orbitRadii[node.orbit] * node.scale, startAngle, endAngle, false);
+        mask.arc(x, y, radius, startAngle, endAngle, false);
         arcContainer.addChild(mask);
 
         for (let i = 0; i < arcsNeeded; ++i) {
             const sprite = PIXI.Sprite.from(texture);
             sprite.rotation = angle + initialRotation;
-            sprite.position.set(node.nodeGroup.x * node.scale, node.nodeGroup.y * node.scale);
+            sprite.position.set(x, y);
             sprite.anchor.set(1);
 
             if (connection.removing) {

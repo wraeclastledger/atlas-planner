@@ -23,15 +23,18 @@ The page exposes `window.wraeclastLedgerAtlas.readSnapshot()` when loading begin
 
 * Expand on the ability for the tree to allocate groups of desired nodes. As an example, add a way to allocate life nodes within N nodes distance, or allocate all gateways when selecting seventh gate, or map drops when allocating wandering path perhaps.
 
-## Update process when a new league launches
-1) From the root directory, run `bun run fetch`. This checks github for a new version number, fetches the trees, creates necessary folders, precalculates some distances, then starts a local http server to run the site locally.
-2) Review the new tree, its sprite sources, point cap and saved links before adding it to the supported version list. The Ledger edition builds from its own branch. Pages publication is a separate manual workflow.
+## Atlas data sources
 
-I run this in WSL with python3.9, which works. Later python versions seem to break some stuff for some reason that I can't be bothered to figure out.
+The version in a saved planner link identifies its tree. GGG can publish a corrected export after tagging a preview. For that reason, each supported tree has an exact source revision.
 
-As long as no major changes are made, this should work fine. It handles the primary player skill tree, the primary atlas tree, and any league atlas tree if one exists. It does this by looking for the version number in the format currently in use (e.g. 3.27), and the filenames currently in use. If any of these change, then it will not longer automatically work to grab them. 
+| Planner version | GGG Atlas export |
+| --- | --- |
+| `3.29.0-atlas` | [3.29.0](https://github.com/grindinggear/atlastree-export/tree/7caabc32a9415aa6c61d2449fc6afefc1c3bb8c9) |
+| `3.30.0-atlas` | [3.30.0c](https://github.com/grindinggear/atlastree-export/tree/24bd611b33fb727c0d1264185599fdd973d02d2d) |
 
-It does not handle ruthless or alternate trees, and there's no current plan to add support for it.
+From the repository root, `python3 scripts/fetchGithubTrees.py atlas` refreshes just the current Atlas from its pinned commit. Pass a planner version from the table to regenerate that version explicitly. The script reads GGG's `data.json`, copies its referenced sprite sheets, and runs `scripts/precalculate.py` to generate the planner's pathfinding hints. `bun run fetch` also opens the local preview after a successful refresh.
+
+When updating a pin, compare node IDs, connections, choices, stat text and artwork against the previous revision. Check existing planner and game links. When adding a new version, update the supported list in `app/atlasVersions.ts` and review its point cap and rendering before publishing.
 
 ## FAQ:
 

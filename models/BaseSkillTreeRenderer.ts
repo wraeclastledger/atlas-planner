@@ -1,6 +1,7 @@
 import { SemVer } from "semver";
 import { utils } from "../app/utils";
-import { ConnectionStyle, DrawType, SkillNode, SkillNodeStates } from "./SkillNode";
+import { DrawType, SkillNode, SkillNodeStates } from "./SkillNode";
+import { connectionArc, type ConnectionArc } from "./connectionArc";
 import { SkillTreeData } from "./SkillTreeData";
 import { ISkillTreeRenderer } from "./types/ISkillTreeRenderer";
 
@@ -324,18 +325,16 @@ export abstract class BaseSkillTreeRenderer implements ISkillTreeRenderer {
                 }
 
                 const connectionType = node.GetConnectionType(other);
-                const style = node.group === other.group && node.orbit === other.orbit
-                    ? ConnectionStyle.Arc
-                    : ConnectionStyle.Line;
-                const asset = style === ConnectionStyle.Arc
-                    ? `Orbit${node.orbit}${connectionType}`
+                const arc = connectionArc(node, other);
+                const asset = arc
+                    ? `Orbit${arc.orbit}${connectionType}`
                     : `LineConnector${connectionType}`;
                 const removing = node.is(SkillNodeStates.Active | SkillNodeStates.Pathing) && other.is(SkillNodeStates.Active | SkillNodeStates.Pathing);
                 connections.push({
                     patch: node.patch,
                     key: "line",
                     icon: asset,
-                    style: style,
+                    arc,
                     node: node,
                     other: other,
                     removing: removing
@@ -711,7 +710,7 @@ export interface ISpriteSheetAsset {
 };
 
 export interface IConnnection extends ISpriteSheetAsset {
-    style: ConnectionStyle;
+    arc?: ConnectionArc;
     node: SkillNode;
     other: SkillNode;
     removing: boolean
